@@ -111,7 +111,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
     <label for="in-url">Apps Script link</label>
     <input id="in-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" spellcheck="false">
     <label for="in-key">Access key</label>
-    <input id="in-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="in-key" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ph-…">
     <button class="btn" id="save" type="button">Connect</button>
     <button class="btn plain hide" id="cancel" type="button">Cancel</button>
     <div class="err" id="setup-err"></div>
@@ -173,7 +173,7 @@ let HIDE=LS.get('ph.hide')=='1',LAST=null,OPENY=null;
 const MASK='<span class="mask">••••••</span>';
 const t0=v=>HIDE?'••••••':(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
 const f0=v=>HIDE?MASK:t0(v);
-const t2=v=>HIDE?'••••••':(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const t2=v=>t0(v);
 const f2=v=>HIDE?MASK:t2(v);
 const fk=v=>{if(HIDE)return '';const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(a>=1e5?0:1)+'K':a.toFixed(0))};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -195,7 +195,7 @@ function showSetup(canCancel){
   $('cancel').classList.toggle('hide',!canCancel);$('setup-err').textContent='';
 }
 $('save').onclick=async()=>{
-  const url=$('in-url').value.trim(),key=$('in-key').value.trim();
+  const clean=v=>v.replace(/[\s\u200B-\u200D\uFEFF`'"“”‘’]/g,'');const url=clean($('in-url').value),key=clean($('in-key').value);$('in-url').value=url;$('in-key').value=key;
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$('setup-err').textContent='Paste the Apps Script link that starts with https://script.google.com/';return}
   if(!key){$('setup-err').textContent='Enter your access key.';return}
   $('save').textContent='Connecting…';
@@ -269,7 +269,7 @@ function render(J){
     ['Best income year',f0(bestInc.d+bestInc.i),bestInc.y+' · dividend + interest'],
     ['Average per year',f0(TT/YD.length),YD.length+' years'],
     ['Average income / year',f0(incAvg),'dividend + interest'],
-    ['Income share',(100*(TD+TI)/TT).toFixed(1)+'%','of all profit'],
+    ['Income share',(100*(TD+TI)/TT).toFixed(0)+'%','of all profit'],
     ['Cap. gain loss years',String(negYrs.length),negYrs.join(', ')||'none']
   ].map(([k,v,n])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
   // years
