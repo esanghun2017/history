@@ -74,7 +74,12 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 </style>
 <style>
 .top{display:flex;justify-content:space-between;align-items:center}
-.icb{border:0;background:#E5E5EA;border-radius:50%;width:34px;height:34px;color:var(--ink2);font-size:16px;margin-left:6px}
+.top>div{display:flex;gap:6px}
+.icb{background:none;border:none;color:#007AFF;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:18px;padding:0}
+.icb:active{opacity:.4}
+.icb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icb.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .setup{padding-top:10px}
 .setup label{display:block;font-size:12px;color:var(--ink2);text-transform:uppercase;margin:16px 4px 7px}
 .setup input{width:100%;background:#fff;border:0;border-radius:12px;padding:13px 16px;font:16px Heebo;color:var(--ink);outline:none}
@@ -89,7 +94,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 <div class="wrap">
   <div class="top">
     <h1>Profit History</h1>
-    <div><button class="icb" id="refresh" aria-label="Refresh">↻</button><button class="icb" id="gear" aria-label="Settings">⚙︎</button></div>
+    <div><button class="icb" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button class="icb" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="sub" id="subt">Dividends, interest and capital gains · CAD</div>
 
@@ -190,10 +195,10 @@ $('gear').onclick=()=>showSetup(!!LS.get('ph.cache'));
 async function load(fresh){
   const url=LS.get('ph.url'),key=LS.get('ph.key');
   if(!url||!key){showSetup(false);return}
-  $('refresh').textContent='…';
+  $('refresh').classList.add('spin');
   try{const j=await fetchData(url,key,fresh);LS.set('ph.cache',JSON.stringify(j));render(j)}
   catch(e){if(!LS.get('ph.cache'))showSetup(false);else $('upd').textContent='Could not refresh: '+e.message}
-  $('refresh').textContent='↻';
+  $('refresh').classList.remove('spin');
 }
 $('refresh').onclick=()=>load(true);
 
