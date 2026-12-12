@@ -86,6 +86,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 .btn.plain{background:none;color:#1E8A4C;font-weight:500;margin-top:6px}
 .err{color:var(--neg);font-size:13px;margin:10px 4px 0;min-height:18px}
 .hide{display:none!important}
+.mask{letter-spacing:1px;color:#C7C7CC}
 .upd{font-size:12px;color:var(--ink2);text-align:center;margin-top:14px}
 #scroller{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .wrap{will-change:transform}
@@ -101,7 +102,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 <div class="wrap">
   <div class="top">
     <h1>Profit History</h1>
-    <div><button class="icb" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div><button class="icb" id="hideBtn" aria-label="Hide amounts"><svg id="eye" viewBox="0 0 24 24"></svg></button><button class="icb" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="sub" id="subt">Dividends, interest and capital gains · CAD</div>
 
@@ -168,9 +169,13 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f0=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
-const f2=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fk=v=>{const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(a>=1e5?0:1)+'K':a.toFixed(0))};
+let HIDE=LS.get('ph.hide')=='1',LAST=null,OPENY=null;
+const MASK='<span class="mask">••••••</span>';
+const t0=v=>HIDE?'••••••':(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const f0=v=>HIDE?MASK:t0(v);
+const t2=v=>HIDE?'••••••':(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f2=v=>HIDE?MASK:t2(v);
+const fk=v=>{if(HIDE)return '';const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(a>=1e5?0:1)+'K':a.toFixed(0))};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 Chart.defaults.font.family='Heebo';Chart.defaults.color='#6E6E73';
 const grid={color:'#EEEEF0'},noGrid={display:false};
@@ -211,6 +216,7 @@ async function load(fresh){
 
 /* render */
 function render(J){
+  LAST=J;
   $('main').classList.remove('hide');
   charts.forEach(c=>c.destroy());charts=[];
   Y=J.years.map(r=>Object.assign({},r,{t:r.d+r.i+r.c}));
@@ -219,23 +225,23 @@ function render(J){
   const sum=k=>YD.reduce((s,r)=>s+r[k],0),TD=sum('d'),TI=sum('i'),TC=sum('c'),TT=TD+TI+TC;
   $('subt').textContent=`Dividends, interest and capital gains · ${Y[0].y}–${Y[Y.length-1].y} · CAD`;
   $('heroLbl').textContent='Total profit since '+YD[0].y;
-  $('grand').textContent=f2(TT);
-  $('kDiv').textContent=f0(TD);$('kInt').textContent=f0(TI);$('kCap').textContent=f0(TC);
+  $('grand').innerHTML=f2(TT);
+  $('kDiv').innerHTML=f0(TD);$('kInt').innerHTML=f0(TI);$('kCap').innerHTML=f0(TC);
   $('split').innerHTML=[[TD,'--div'],[TI,'--int'],[TC,'--cap']].map(([v,c])=>`<div style="width:${Math.max(0,v)/TT*100}%;background:var(${c})"></div>`).join('');
   const L=YD.map(r=>String(r.y));
-  const small={id:'sm',afterDatasetsDraw(c){const o=c.options.plugins.sm;if(!o)return;const x=c.ctx;x.save();x.textAlign='center';x.font='600 9px Heebo';
+  const small={id:'sm',afterDatasetsDraw(c){const o=c.options.plugins.sm;if(!o||HIDE)return;const x=c.ctx;x.save();x.textAlign='center';x.font='600 9px Heebo';
     o.vals.forEach((v,i)=>{let top=Infinity,bot=-Infinity,cx=0;c.data.datasets.forEach((d,k)=>{if(d.type==='line')return;const b=c.getDatasetMeta(k).data[i];if(!b)return;top=Math.min(top,b.y,b.base);bot=Math.max(bot,b.y,b.base);cx=b.x});
       x.fillStyle=v<0?css('--neg'):'#3A3A3C';x.fillText(fk(v),cx,v<0?bot+11:top-4)});x.restore()}};
   // income
   const inc=YD.map(r=>r.d+r.i),incAvg=inc.reduce((a,b)=>a+b,0)/inc.length;
-  const full=YD.filter(r=>!r.ytd);let kv='Avg '+fk(incAvg)+'/yr';
-  if(full.length>1){const a=full[0],b=full[full.length-1];const g=Math.pow((b.d+b.i)/(a.d+a.i),1/(b.y-a.y))-1;if(isFinite(g))kv+=' · '+(g*100).toFixed(0)+'%/yr growth'}
+  const full=YD.filter(r=>!r.ytd);let kv=HIDE?'':'Avg '+fk(incAvg)+'/yr';
+  if(full.length>1){const a=full[0],b=full[full.length-1];const g=Math.pow((b.d+b.i)/(a.d+a.i),1/(b.y-a.y))-1;if(isFinite(g))kv+=(kv?' · ':'')+(g*100).toFixed(0)+'%/yr growth'}
   $('incKv').textContent=kv;
   charts.push(new Chart($('incC'),{type:'bar',plugins:[small],data:{labels:L,datasets:[
     {label:'Dividend',data:YD.map(r=>r.d),backgroundColor:css('--div'),stack:'s',barPercentage:.5,categoryPercentage:.9,borderRadius:2},
     {label:'Interest',data:YD.map(r=>r.i),backgroundColor:css('--int'),stack:'s',barPercentage:.5,categoryPercentage:.9,borderRadius:2},
     {type:'line',stack:'avg',label:'Average',data:YD.map(()=>incAvg),borderColor:'#8E8E93',borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
-    options:{maintainAspectRatio:false,layout:{padding:{top:14}},plugins:{sm:{vals:inc},legend:{display:false},tooltip:{mode:'index',callbacks:{label:c=>`${c.dataset.label}: ${f2(c.raw)}`,footer:it=>'Income '+f2(inc[it[0].dataIndex])}}},
+    options:{maintainAspectRatio:false,layout:{padding:{top:14}},plugins:{sm:{vals:inc},legend:{display:false},tooltip:{mode:'index',callbacks:{label:c=>`${c.dataset.label}: ${t2(c.raw)}`,footer:it=>'Income '+t2(inc[it[0].dataIndex])}}},
     scales:{x:{stacked:true,grid:noGrid,ticks:{font:{size:10}}},y:{stacked:true,grid,ticks:{callback:fk,font:{size:10}},beginAtZero:true}}}}));
   // capital gains
   const cg=YD.map(r=>r.c),srt=[...cg].sort((a,b)=>b-a),CAP=Math.max((srt[1]||srt[0]||0)*1.15,10000),cut=cg.map(v=>v>CAP);
@@ -245,15 +251,15 @@ function render(J){
     [-4,4].forEach(o=>{x.beginPath();x.moveTo(b.x-w,y+o+2);x.lineTo(b.x+w,y+o-2);x.stroke()});
     x.font='700 9px Heebo';x.fillStyle=css('--cap');x.textAlign='center';x.fillText('≈',b.x,b.y-14)});x.restore()}};
   charts.push(new Chart($('capC'),{type:'bar',plugins:[brk,small],data:{labels:L,datasets:[{label:'Cap. gain',data:cg.map(v=>Math.min(v,CAP)),backgroundColor:cg.map(v=>v<0?css('--neg'):css('--cap')),barPercentage:.5,categoryPercentage:.9,borderRadius:2}]},
-    options:{maintainAspectRatio:false,layout:{padding:{top:24,bottom:4}},plugins:{sm:{vals:cg},legend:{display:false},tooltip:{callbacks:{label:c=>'Cap. gain: '+f2(cg[c.dataIndex])}}},
+    options:{maintainAspectRatio:false,layout:{padding:{top:24,bottom:4}},plugins:{sm:{vals:cg},legend:{display:false},tooltip:{callbacks:{label:c=>'Cap. gain: '+t2(cg[c.dataIndex])}}},
     scales:{x:{grid:noGrid,ticks:{font:{size:10}}},y:{grid,max:CAP,suggestedMin:-CAP*.12,ticks:{callback:fk,font:{size:10}}}}}}));
   // cumulative
   let a1=0,a2=0;const cI=YD.map(r=>a1+=r.d+r.i),cC=YD.map(r=>a2+=r.c);
-  const endLbl={id:'el',afterDatasetsDraw(c){const x=c.ctx;x.save();x.font='600 10px Heebo';x.textAlign='right';c.data.datasets.forEach((d,k)=>{const p=c.getDatasetMeta(k).data.at(-1);if(!p)return;x.fillStyle=d.borderColor;x.fillText(fk(d.data.at(-1)),p.x-4,p.y-8)});x.restore()}};
+  const endLbl={id:'el',afterDatasetsDraw(c){if(HIDE)return;const x=c.ctx;x.save();x.font='600 10px Heebo';x.textAlign='right';c.data.datasets.forEach((d,k)=>{const p=c.getDatasetMeta(k).data.at(-1);if(!p)return;x.fillStyle=d.borderColor;x.fillText(fk(d.data.at(-1)),p.x-4,p.y-8)});x.restore()}};
   charts.push(new Chart($('cumC'),{type:'line',plugins:[endLbl],data:{labels:L,datasets:[
     {label:'Dividend + interest',data:cI,borderColor:css('--div'),backgroundColor:'rgba(52,168,83,.12)',fill:true,tension:.25,pointRadius:2,borderWidth:2},
     {label:'Capital gains',data:cC,borderColor:css('--cap'),backgroundColor:'rgba(74,144,217,.10)',fill:true,tension:.25,pointRadius:2,borderWidth:2}]},
-    options:{maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${f0(c.raw)}`}}},
+    options:{maintainAspectRatio:false,layout:{padding:{top:14}},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${t0(c.raw)}`}}},
     scales:{x:{grid:noGrid,ticks:{font:{size:10}}},y:{grid,ticks:{callback:fk,font:{size:10}},beginAtZero:true}}}}));
   // highlights
   const best=[...YD].sort((a,b)=>b.t-a.t)[0],bestInc=[...YD].sort((a,b)=>(b.d+b.i)-(a.d+a.i))[0];
@@ -278,6 +284,7 @@ function render(J){
 
 function list(arr,cls){return arr.map(([t,n,a])=>`<div class="li">${t?`<span class="tk">${esc(t)}</span>`:''}<span class="nm">${esc(n)}</span><span class="am ${a<0?'neg':cls||''}">${f2(a)}</span></div>`).join('')}
 function openYear(y){
+  OPENY=y;
   const r=Y.find(z=>z.y===y);if(!r)return;
   const prev=YD.filter(z=>z.y<y).pop();
   const ch=prev&&!r.empty&&prev.t?((r.t-prev.t)/Math.abs(prev.t)*100):null;
@@ -304,9 +311,17 @@ function openYear(y){
   $('sheet').innerHTML=h;$('sheet').scrollTop=0;$('sheet').classList.add('on');$('bg').classList.add('on');
   $('closeS').onclick=closeS;
 }
-function closeS(){$('sheet').classList.remove('on');$('bg').classList.remove('on')}
+function closeS(){OPENY=null;$('sheet').classList.remove('on');$('bg').classList.remove('on')}
 $('bg').onclick=closeS;
 
+
+
+/* hide amounts */
+const EYE_ON='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF='<path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/>';
+function setEye(){$('eye').innerHTML=HIDE?EYE_ON:EYE_OFF;$('hideBtn').setAttribute('aria-label',HIDE?'Show amounts':'Hide amounts')}
+$('hideBtn').onclick=()=>{HIDE=!HIDE;LS.set('ph.hide',HIDE?'1':'0');setEye();if(LAST){const oy=OPENY;render(LAST);if(oy!=null){openYear(oy)}}};
+setEye();
 
 /* pull down to refresh */
 (function(){
