@@ -78,8 +78,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 .icb{background:none;border:none;color:#007AFF;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:18px;padding:0}
 .icb:active{opacity:.4}
 .icb svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.icb.spin svg{animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+
 .setup{padding-top:10px}
 .setup label{display:block;font-size:12px;color:var(--ink2);text-transform:uppercase;margin:16px 4px 7px}
 .setup input{width:100%;background:#fff;border:0;border-radius:12px;padding:13px 16px;font:16px Heebo;color:var(--ink);outline:none}
@@ -88,13 +87,21 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
 .err{color:var(--neg);font-size:13px;margin:10px 4px 0;min-height:18px}
 .hide{display:none!important}
 .upd{font-size:12px;color:var(--ink2);text-align:center;margin-top:14px}
+#scroller{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.wrap{will-change:transform}
+#ptr{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6px);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink2);font-size:12px;opacity:0;pointer-events:none;z-index:5}
+#ptr .spin{width:22px;height:22px;border:2.5px solid #E5E5EA;border-top-color:#007AFF;border-radius:50%;transition:transform .1s linear}
+#ptr.busy .spin{animation:ptrspin .7s linear infinite;transition:none}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="ptr"><div class="spin"></div><span id="ptr-t">Pull to refresh</span></div>
+<div id="scroller">
 <div class="wrap">
   <div class="top">
     <h1>Profit History</h1>
-    <div><button class="icb" id="refresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button class="icb" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div><button class="icb" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="sub" id="subt">Dividends, interest and capital gains · CAD</div>
 
@@ -152,6 +159,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
     <div class="upd" id="upd"></div>
   </main>
 </div>
+</div>
 
 <div class="sheet-bg" id="bg"></div>
 <div class="sheet" id="sheet"></div>
@@ -195,12 +203,11 @@ $('gear').onclick=()=>showSetup(!!LS.get('ph.cache'));
 async function load(fresh){
   const url=LS.get('ph.url'),key=LS.get('ph.key');
   if(!url||!key){showSetup(false);return}
-  $('refresh').classList.add('spin');
+  
   try{const j=await fetchData(url,key,fresh);LS.set('ph.cache',JSON.stringify(j));render(j)}
   catch(e){if(!LS.get('ph.cache'))showSetup(false);else $('upd').textContent='Could not refresh: '+e.message}
-  $('refresh').classList.remove('spin');
+  
 }
-$('refresh').onclick=()=>load(true);
 
 /* render */
 function render(J){
@@ -299,6 +306,29 @@ function openYear(y){
 }
 function closeS(){$('sheet').classList.remove('on');$('bg').classList.remove('on')}
 $('bg').onclick=closeS;
+
+
+/* pull down to refresh */
+(function(){
+  const sc=$('scroller'), wrap=document.querySelector('.wrap'), ind=$('ptr'), txt=$('ptr-t'), spin=ind.querySelector('.spin');
+  const LIMIT=70; let y0=null, x0=0, pull=0, busy=false, vertical=null;
+  const paint=d=>{wrap.style.transform=d?`translateY(${d}px)`:'';ind.style.opacity=Math.min(d/LIMIT,1);if(!busy)spin.style.transform=`rotate(${d*4}deg)`;
+    if(!busy)txt.textContent=d>=LIMIT?'Release to refresh':'Pull to refresh'};
+  sc.addEventListener('touchstart',e=>{if(busy||!$('setup').classList.contains('hide')||$('sheet').classList.contains('on')||sc.scrollTop>0){y0=null;return}
+    y0=e.touches[0].clientY;x0=e.touches[0].clientX;pull=0;vertical=null;wrap.style.transition=''},{passive:true});
+  sc.addEventListener('touchmove',e=>{if(y0==null)return;
+    const dy=e.touches[0].clientY-y0, dx=e.touches[0].clientX-x0;
+    if(vertical==null&&(Math.abs(dy)>6||Math.abs(dx)>6))vertical=Math.abs(dy)>Math.abs(dx);
+    if(!vertical||dy<=0||sc.scrollTop>0){if(pull){pull=0;paint(0)}return}
+    e.preventDefault(); pull=Math.min(dy*.5,120); paint(pull)},{passive:false});
+  sc.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;
+    wrap.style.transition='transform .25s ease';
+    if(pull>=LIMIT){busy=true;paint(50);spin.style.transition='none';spin.style.transform='';ind.classList.add('busy');txt.textContent='Updating…';
+      const t0=Date.now(); try{await load(true)}catch(e){}
+      const TURN=700, el=Date.now()-t0; await new Promise(r=>setTimeout(r,Math.max(2*TURN,Math.ceil(el/TURN)*TURN)-el));
+      busy=false;ind.classList.remove('busy');txt.textContent='Updated';}
+    pull=0;paint(0);requestAnimationFrame(()=>{spin.style.transition=''})},{passive:true});
+})();
 
 /* start */
 {const c=LS.get('ph.cache');if(c){try{render(JSON.parse(c))}catch(e){}}load(false)}
