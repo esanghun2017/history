@@ -237,9 +237,25 @@ function render(J){
   $('kDiv').innerHTML=f0(TD);$('kInt').innerHTML=f0(TI);$('kCap').innerHTML=f0(TC);
   $('split').innerHTML=[[TD,'--div'],[TI,'--int'],[TC,'--cap']].map(([v,c])=>`<div style="width:${Math.max(0,v)/TT*100}%;background:var(${c})"></div>`).join('');
   const L=YD.map(r=>String(r.y));
-  const small={id:'sm',afterDatasetsDraw(c){const o=c.options.plugins.sm;if(!o||HIDE)return;const x=c.ctx;x.save();x.textAlign='center';x.font='600 9px Heebo';
-    o.vals.forEach((v,i)=>{let top=Infinity,bot=-Infinity,cx=0;c.data.datasets.forEach((d,k)=>{if(d.type==='line')return;const b=c.getDatasetMeta(k).data[i];if(!b)return;top=Math.min(top,b.y,b.base);bot=Math.max(bot,b.y,b.base);cx=b.x});
-      x.fillStyle=v<0?css('--neg'):(DARK?'#E5E5EA':'#3A3A3C');x.fillText(fk(v),cx,v<0?bot+11:top-4)});x.restore()}};
+  // bar-top amounts: kept clear of the y-axis, lifted when two would overlap, extra top room added automatically
+  const small={id:'sm',
+    place(c){const o=c.options.plugins.sm;if(!o||HIDE)return[];const x=c.ctx,a=c.chartArea,H=11,G=3,P=[],out=[];
+      x.save();x.font='600 10px Heebo';
+      o.vals.forEach((v,i)=>{let top=Infinity,bot=-Infinity,cx=null;
+        c.data.datasets.forEach((d,k)=>{if(d.type==='line')return;const b=c.getDatasetMeta(k).data[i];if(!b)return;top=Math.min(top,b.y,b.base);bot=Math.max(bot,b.y,b.base);cx=b.x});
+        if(cx===null)return;
+        const s=fk(v),w=x.measureText(s).width;
+        const l=Math.min(Math.max(cx-w/2,a.left+4),a.right-2-w);
+        let y=v<0?bot+3:top-3-H,h,n=0;
+        const hit=()=>P.find(p=>l<p.r+G&&l+w>p.l-G&&y<p.b+1&&y+H>p.t-1);
+        while((h=hit())&&n++<8)y=v<0?h.b+2:h.t-H-2;
+        P.push({l,r:l+w,t:y,b:y+H});out.push({s,l,y,neg:v<0})});
+      x.restore();return out},
+    afterUpdate(c){if(c.$smBusy)return;const L=this.place(c);if(!L.length)return;
+      const pad=c.config.options.layout.padding,need=4-Math.min(...L.map(p=>p.y));
+      if(need>0){pad.top=(pad.top||0)+Math.ceil(need);c.$smBusy=1;c.update('none');c.$smBusy=0}},
+    afterDatasetsDraw(c){const x=c.ctx;x.save();x.font='600 10px Heebo';x.textBaseline='top';x.textAlign='left';
+      this.place(c).forEach(p=>{x.fillStyle=p.neg?css('--neg'):(DARK?'#E5E5EA':'#3A3A3C');x.fillText(p.s,p.l,p.y)});x.restore()}};
   // income
   const inc=YD.map(r=>r.d+r.i),incAvg=inc.reduce((a,b)=>a+b,0)/inc.length;
   const full=YD.filter(r=>!r.ytd);let kv=HIDE?'':'Avg '+fk(incAvg)+'/yr';
@@ -357,6 +373,7 @@ setEye();
 })();
 
 /* start */
+if(document.fonts)document.fonts.ready.then(()=>charts.forEach(c=>c.update('none')));
 {const c=LS.get('ph.cache');if(c){try{render(JSON.parse(c))}catch(e){}}load(false)}
 document.addEventListener('gesturestart',e=>e.preventDefault());
 </script>
