@@ -139,7 +139,7 @@ h4{font-size:14px;margin:0 0 6px;color:var(--ink2);font-weight:600;text-transfor
     <div class="card">
       <div class="ct"><h2>Capital gains by year</h2><span class="kv" id="capKv"></span></div>
       <div class="chart"><canvas id="capC"></canvas></div>
-      <div class="note">Gains go up, losses go down. Bars marked ≈ are cut short so the other years stay readable.</div>
+      <div class="note">Gains go up, losses go down. In the grey band the scale is squeezed so the other years stay readable.</div>
     </div>
 
     <div class="card">
@@ -176,6 +176,8 @@ const f0=v=>HIDE?MASK:t0(v);
 const t2=v=>t0(v);
 const f2=v=>HIDE?MASK:t2(v);
 const fk=v=>{if(HIDE)return '';const a=Math.abs(v);return (v<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(a>=1e5?0:1)+'K':a.toFixed(0))};
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return (m<=1.5?1:m<=2.25?2:m<=3.5?2.5:m<=7.5?5:10)*p};
+const tk=v=>{if(HIDE)return '';const r=Math.round(v);return r===0?'$0':'$'+(r>=1e3?+(r/1e3).toFixed(1)+'K':r)};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 Chart.defaults.font.family='Heebo';Chart.defaults.color='#6E6E73';
 const grid={color:'#EEEEF0'},noGrid={display:false};
@@ -244,15 +246,18 @@ function render(J){
     options:{maintainAspectRatio:false,layout:{padding:{top:14}},plugins:{sm:{vals:inc},legend:{display:false},tooltip:{mode:'index',callbacks:{label:c=>`${c.dataset.label}: ${t2(c.raw)}`,footer:it=>'Income '+t2(inc[it[0].dataIndex])}}},
     scales:{x:{stacked:true,grid:noGrid,ticks:{font:{size:10}}},y:{stacked:true,grid,ticks:{callback:fk,font:{size:10}},beginAtZero:true}}}}));
   // capital gains
-  const cg=YD.map(r=>r.c),srt=[...cg].sort((a,b)=>b-a),CAP=Math.max((srt[1]||srt[0]||0)*1.15,10000),cut=cg.map(v=>v>CAP);
+  const cg=YD.map(r=>r.c),srt=[...cg].sort((a,b)=>b-a),s0=srt[0]||0,s1=Math.max(srt[1]||0,10000);
+  const step=nice(s1/4),SPLIT=s0>s1*2.5;
+  const BRK=SPLIT?Math.max(step,Math.floor(s1/step)*step):0;
+  const lowMin=-(SPLIT?BRK:Math.max(s0,10000))*.12;
+  const upStep=SPLIT?nice(s0/4):1,upTick=SPLIT?Math.floor(s0/upStep)*upStep:0;
+  const DMAX=SPLIT?BRK+(BRK-lowMin)*.35:0,kUp=SPLIT?(DMAX-BRK)/(s0*1.04-BRK):1;
+  const disp=v=>SPLIT&&v>BRK?BRK+(v-BRK)*kUp:v,undisp=d=>SPLIT&&d>BRK?BRK+(d-BRK)/kUp:d;
   $('capKv').textContent=cg.filter(v=>v>0).length+' of '+cg.length+' years up';
-  const brk={id:'brk',afterDatasetsDraw(c){const x=c.ctx;x.save();c.getDatasetMeta(0).data.forEach((b,i)=>{if(!cut[i])return;const w=b.width/2+3,y=b.y+18;
-    x.fillStyle='#fff';x.fillRect(b.x-w,y-4,w*2,8);x.strokeStyle=css('--cap');x.lineWidth=1.5;
-    [-4,4].forEach(o=>{x.beginPath();x.moveTo(b.x-w,y+o+2);x.lineTo(b.x+w,y+o-2);x.stroke()});
-    x.font='700 9px Heebo';x.fillStyle=css('--cap');x.textAlign='center';x.fillText('≈',b.x,b.y-14)});x.restore()}};
-  charts.push(new Chart($('capC'),{type:'bar',plugins:[brk,small],data:{labels:L,datasets:[{label:'Cap. gain',data:cg.map(v=>Math.min(v,CAP)),backgroundColor:cg.map(v=>v<0?css('--neg'):css('--cap')),barPercentage:.5,categoryPercentage:.9,borderRadius:2}]},
+  const zone={id:'zone',beforeDraw(c){if(!SPLIT)return;const a=c.chartArea,y=c.scales.y.getPixelForValue(BRK),x=c.ctx;x.save();x.fillStyle='#F2F2F4';x.fillRect(a.left,a.top,a.right-a.left,y-a.top);x.restore()}};
+  charts.push(new Chart($('capC'),{type:'bar',plugins:[zone,small],data:{labels:L,datasets:[{label:'Cap. gain',data:cg.map(disp),backgroundColor:cg.map(v=>v<0?css('--neg'):css('--cap')),barPercentage:.5,categoryPercentage:.9,borderRadius:2}]},
     options:{maintainAspectRatio:false,layout:{padding:{top:24,bottom:4}},plugins:{sm:{vals:cg},legend:{display:false},tooltip:{callbacks:{label:c=>'Cap. gain: '+t2(cg[c.dataIndex])}}},
-    scales:{x:{grid:noGrid,ticks:{font:{size:10}}},y:{grid,max:CAP,suggestedMin:-CAP*.12,ticks:{callback:fk,font:{size:10}}}}}}));
+    scales:{x:{grid:noGrid,ticks:{font:{size:10}}},y:Object.assign({grid,ticks:{autoSkip:false,callback:v=>tk(undisp(v)),font:{size:10}},afterBuildTicks:ax=>{if(!SPLIT)return;const t=[];for(let v=0;v<=BRK+1;v+=step)t.push({value:v});if(upTick>BRK)t.push({value:disp(upTick)});ax.ticks=t}},SPLIT?{min:lowMin,max:DMAX}:{suggestedMin:lowMin})}}}));
   // cumulative
   let a1=0,a2=0;const cI=YD.map(r=>a1+=r.d+r.i),cC=YD.map(r=>a2+=r.c);
   const endLbl={id:'el',afterDatasetsDraw(c){if(HIDE)return;const x=c.ctx;x.save();x.font='600 10px Heebo';x.textAlign='right';c.data.datasets.forEach((d,k)=>{const p=c.getDatasetMeta(k).data.at(-1);if(!p)return;x.fillStyle=d.borderColor;x.fillText(fk(d.data.at(-1)),p.x-4,p.y-8)});x.restore()}};
